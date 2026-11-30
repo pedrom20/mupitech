@@ -817,6 +817,8 @@
   "changelog": {
     "title": "Changelog",
     "subtitle": "Version history and release notes.",
+    "whatsNewTitle": "What's new",
+    "whatsNewClose": "Got it",
     "changes": {
       "deviceUrlOfflineEditFix": "Fixed the device settings modal's Location tab (where the device URL/IP is edited) being stuck behind a loading spinner for up to ~20 seconds when opened on an offline device — that tab never needed the live device settings fetch it was waiting on",
       "footerTextLeftClipFix": "Fixed the footer ticker's scrolling text still reaching the bar's true left edge (next to the logo) on every pass — it's now actually clipped short of it, not just reset there after the fact",

@@ -80,13 +80,15 @@ class UserSerializer(serializers.ModelSerializer):
     editor_capabilities = serializers.SerializerMethodField()
     pending_approval = serializers.SerializerMethodField()
     avatar_url = serializers.SerializerMethodField()
+    last_seen_changelog_version = serializers.SerializerMethodField()
 
     class Meta:
         model = User
         fields = ['id', 'username', 'email', 'first_name', 'last_name',
                   'is_active', 'role', 'scope', 'receive_offline_alerts', 'can_delete_content',
                   'mfa_enabled', 'must_change_password', 'force_mfa_enroll', 'editor_capabilities',
-                  'pending_approval', 'avatar_url', 'last_login', 'date_joined']
+                  'pending_approval', 'avatar_url', 'last_seen_changelog_version',
+                  'last_login', 'date_joined']
         read_only_fields = ['id', 'last_login', 'date_joined']
 
     def get_role(self, obj):
@@ -129,6 +131,10 @@ class UserSerializer(serializers.ModelSerializer):
     def get_must_change_password(self, obj):
         scope = getattr(obj, 'access_scope', None)
         return bool(scope and scope.must_change_password)
+
+    def get_last_seen_changelog_version(self, obj):
+        scope = getattr(obj, 'access_scope', None)
+        return scope.last_seen_changelog_version if scope else ''
 
     def get_force_mfa_enroll(self, obj):
         scope = getattr(obj, 'access_scope', None)

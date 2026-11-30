@@ -356,6 +356,10 @@ export interface User {
   // null/undefined for everyone else, meaning "show the generic icon".
   avatar_url?: string | null
   editor_capabilities?: EditorCapabilities
+  // APP_VERSION the user was last shown the "what's new" modal for —
+  // '' means never (including every account from before this field
+  // existed). See static/src/components/whats-new-modal.tsx.
+  last_seen_changelog_version?: string
   last_login: string | null
   date_joined: string
 }

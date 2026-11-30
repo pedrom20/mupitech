@@ -30,6 +30,7 @@ import AccountPage from '@/components/account/account-page'
 import OnboardingWizard from '@/components/onboarding/onboarding-wizard'
 import PendingApproval from '@/components/auth/pending-approval'
 import SetupWizard from '@/components/setup/setup-wizard'
+import WhatsNewModal from '@/components/whats-new-modal'
 import Login from '@/components/auth/login'
 import ResetPassword from '@/components/auth/reset-password'
 import ChangelogPage from '@/components/changelog-page'
@@ -330,6 +331,8 @@ const App: React.FC = () => {
             ) : user && (user.must_change_password || user.force_mfa_enroll) ? (
               <OnboardingWizard />
             ) : (
+              <>
+              {user && <WhatsNewModal />}
               <Routes>
                 <Route path="/" element={<Dashboard />} />
                 <Route path="/fleet" element={<FleetOverview />} />
@@ -351,6 +354,7 @@ const App: React.FC = () => {
                 <Route path="/login" element={<Login />} />
                 <Route path="/reset-password" element={<ResetPassword />} />
               </Routes>
+              </>
             )}
           </main>
           <Footer onSecretTrigger={toggleRetroTheme} />

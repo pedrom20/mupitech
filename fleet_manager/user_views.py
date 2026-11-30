@@ -127,6 +127,15 @@ class UserViewSet(viewsets.ModelViewSet):
                 scope.receive_offline_alerts = bool(request.data['receive_offline_alerts'])
                 scope.save(update_fields=['receive_offline_alerts'])
 
+            if request.data.get('changelog_seen'):
+                # The version to stamp is always THIS server's own, never
+                # whatever the client sent — see static/src/components/
+                # whats-new-modal.tsx, which only ever sends `true` here.
+                from django.conf import settings
+                scope, _ = UserAccessScope.objects.get_or_create(user=user)
+                scope.last_seen_changelog_version = settings.APP_VERSION
+                scope.save(update_fields=['last_seen_changelog_version'])
+
             log_action(request, 'update', 'user', target_id=user.id, target_name=user.username)
 
         serializer = UserSerializer(request.user)
