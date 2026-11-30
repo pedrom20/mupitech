@@ -5,34 +5,56 @@ import { AuthContext } from '@/components/app'
 import { users as usersApi } from '@/services/api'
 import { changelog } from '../changelog'
 
-/** "What's new" popup shown once per user per app version — entries
- * added since the APP_VERSION they were last shown this for (access/
- * models.py::UserAccessScope.last_seen_changelog_version). Re-derives
- * what to show from the current user on every render, same self-
- * correcting pattern as onboarding/onboarding-wizard.tsx: no local
- * "done" state, it just unmounts once AuthContext refreshes with the
- * version stamped.
- *
- * Doesn't try to track individual changelog entries added without a
- * version bump (an occasional shortcut this project's own commits take
- * — see changelog.ts's own history) — only whole-version boundaries,
- * which is the normal case. */
+// Flattened, newest-first list of every individual change ever made —
+// not just version boundaries. Within a single entry, changeKeys get
+// appended to the END of the array when added later without a version
+// bump (see changelog.ts's own history), so reversing each entry's own
+// list before concatenating puts the whole thing in true
+// newest-change-first order.
+interface FlatChange { version: string; date: string; key: string }
+const flatChanges: FlatChange[] = changelog.flatMap((entry) =>
+  [...entry.changeKeys].reverse().map((key) => ({ version: entry.version, date: entry.date, key })),
+)
+
+interface DisplayGroup { version: string; date: string; keys: string[] }
+
+/** "What's new" popup shown once per user per individual change — not
+ * per app version, since some improvements ship without a version
+ * bump (appended to the current entry in changelog.ts) and still need
+ * to surface here. Tracks the most recent changeKey each user has
+ * been shown (access/models.py::UserAccessScope.last_seen_changelog_key),
+ * not a version string. Re-derives what to show from the current user
+ * on every render, same self-correcting pattern as onboarding/
+ * onboarding-wizard.tsx: no local "done" state, it just unmounts once
+ * AuthContext refreshes with the latest key stamped. */
 const WhatsNewModal: React.FC = () => {
   const { t } = useTranslation()
   const { user, refresh } = useContext(AuthContext)
   const [closing, setClosing] = useState(false)
 
-  const lastSeen = user?.last_seen_changelog_version ?? ''
-  const seenIndex = changelog.findIndex((entry) => entry.version === lastSeen)
-  // Never shown before, or the stored version has since scrolled out of
-  // changelog.ts entirely — silently stamp the current version instead
-  // of dumping the whole history on someone who's never seen this before.
-  const neverTracked = !lastSeen || seenIndex === -1
-  const newEntries = neverTracked ? [] : changelog.slice(0, seenIndex)
-  const hasSomethingToShow = !neverTracked && newEntries.length > 0
+  const lastSeenKey = user?.last_seen_changelog_key ?? ''
+  const seenIndex = flatChanges.findIndex((c) => c.key === lastSeenKey)
+  // Never shown before, or the stored key has since scrolled out of
+  // changelog.ts entirely — silently stamp the latest key instead of
+  // dumping the whole history on someone who's never seen this before.
+  const neverTracked = !lastSeenKey || seenIndex === -1
+  const newChanges = neverTracked ? [] : flatChanges.slice(0, seenIndex)
+  const hasSomethingToShow = !neverTracked && newChanges.length > 0
+
+  const groups: DisplayGroup[] = []
+  for (const change of newChanges) {
+    const lastGroup = groups[groups.length - 1]
+    if (lastGroup && lastGroup.version === change.version) {
+      lastGroup.keys.push(change.key)
+    } else {
+      groups.push({ version: change.version, date: change.date, keys: [change.key] })
+    }
+  }
 
   const markSeen = () => {
-    usersApi.updateMe({ changelog_seen: true }).then(refresh).catch(() => {})
+    const latestKey = flatChanges[0]?.key
+    if (!latestKey) return
+    usersApi.updateMe({ changelog_seen_key: latestKey }).then(refresh).catch(() => {})
   }
 
   useEffect(() => {
@@ -59,14 +81,14 @@ const WhatsNewModal: React.FC = () => {
             <button type="button" className="btn-close" onClick={handleClose} aria-label={t('common.close')} />
           </div>
           <div className="modal-body" style={{ maxHeight: '60vh', overflowY: 'auto' }}>
-            {newEntries.map((entry, idx) => (
-              <div key={entry.version} className={idx < newEntries.length - 1 ? 'border-bottom mb-2 pb-2' : ''}>
+            {groups.map((group, idx) => (
+              <div key={`${group.version}-${idx}`} className={idx < groups.length - 1 ? 'border-bottom mb-2 pb-2' : ''}>
                 <div className="d-flex align-items-center gap-2 mb-1">
-                  <strong style={{ fontSize: '0.9rem' }}>v{entry.version}</strong>
-                  <span className="text-muted" style={{ fontSize: '0.78rem' }}>{entry.date}</span>
+                  <strong style={{ fontSize: '0.9rem' }}>v{group.version}</strong>
+                  <span className="text-muted" style={{ fontSize: '0.78rem' }}>{group.date}</span>
                 </div>
                 <ul className="mb-0 ps-3">
-                  {entry.changeKeys.map((key) => (
+                  {group.keys.map((key) => (
                     <li key={key} style={{ fontSize: '0.85rem' }}>
                       {t(`changelog.changes.${key}`)}
                     </li>

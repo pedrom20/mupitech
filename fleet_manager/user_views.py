@@ -127,14 +127,18 @@ class UserViewSet(viewsets.ModelViewSet):
                 scope.receive_offline_alerts = bool(request.data['receive_offline_alerts'])
                 scope.save(update_fields=['receive_offline_alerts'])
 
-            if request.data.get('changelog_seen'):
-                # The version to stamp is always THIS server's own, never
-                # whatever the client sent — see static/src/components/
-                # whats-new-modal.tsx, which only ever sends `true` here.
-                from django.conf import settings
+            changelog_key = request.data.get('changelog_seen_key')
+            if changelog_key and isinstance(changelog_key, str):
+                # Unlike most self-service fields here, this one trusts
+                # the client's value outright — the server has no way to
+                # independently know static/src/changelog.ts's contents
+                # (a frontend-only data file, not backend state), and this
+                # is a low-stakes "have you seen this tooltip" flag, not
+                # anything permission-bearing. See static/src/components/
+                # whats-new-modal.tsx.
                 scope, _ = UserAccessScope.objects.get_or_create(user=user)
-                scope.last_seen_changelog_version = settings.APP_VERSION
-                scope.save(update_fields=['last_seen_changelog_version'])
+                scope.last_seen_changelog_key = changelog_key[:64]
+                scope.save(update_fields=['last_seen_changelog_key'])
 
             log_action(request, 'update', 'user', target_id=user.id, target_name=user.username)
 

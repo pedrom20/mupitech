@@ -1,4 +1,4 @@
-export const APP_VERSION = '1.2.43.0'
+export const APP_VERSION = '1.2.44.0'
 
 export interface ChangelogEntry {
   version: string
@@ -7,6 +7,26 @@ export interface ChangelogEntry {
 }
 
 export const changelog: ChangelogEntry[] = [
+  {
+    version: '1.2.44.0',
+    date: '2026-11-30',
+    changeKeys: [
+      'm365Login',
+      'reportsArea',
+      'deviceSlaExclude',
+      'contentFadeTransition',
+      'reportsNavbarDashboard',
+      'contentFileExplorer',
+      'fileExplorerHierarchyFix',
+      'userAccessSelectAll',
+      'deviceContentReorder',
+      'adminViewerRole',
+      'editorSimplificadoFullRole',
+      'playlistContentPreview',
+      'm365SettingsUI',
+      'whatsNewModal',
+    ],
+  },
   {
     version: '1.2.43.0',
     date: '2026-08-27',
